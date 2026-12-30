@@ -12,7 +12,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
-static void ServoSet(int ch,int duty){
+static void ServoSet(int ch,int duty){ch+=6;
 ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)ch,duty);
 ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)ch);
 }
@@ -20,7 +20,7 @@ static void ServoInit(){
 static bool done=false; if(done)return; done=true;
 ledc_timer_config_t t={};
 t.speed_mode=LEDC_LOW_SPEED_MODE;
-t.timer_num_LEDC_TIMER_0;
+t.timer_num=LEDC_TIMER_3;
 t.duty_resolution=LEDC_TIMER_14_BIT;
 t.freq_hz=50; t.clk_cfg=LEDC_AUTO_CLK;
 ledc_timer_config(&t);
@@ -29,8 +29,8 @@ for(int i=0;i<2;i++){
 ledc_channel_config_t c={};
 c.gpio_num=pins[i];
 c.speed_mode=LEDC_LOW_SPEED_MODE;
-c.channel=(ledc_channel_t)i;
-c.timer_sel=LEDC_TIMER_0;
+c.channel=(ledc_channel_t)(i+6);
+c.timer_sel=LEDC_TIMER_3;
 c.duty=1229; c.hpoint=0;
 ledc_channel_config(&c);
 }
@@ -187,7 +187,7 @@ xTaskCreate(HeadTask,"nod",2048,&nod_ch,5,NULL);
 return true;
 });
 mcp.AddTool("self.head.shake",
-"Sake head no",
+"Shake head no",
 PropertyList(),
 [](const PropertyList)->ReturnValue{
 xTaskCreate(HeadTask,"shake",2048,&shake_ch,5,NULL);
