@@ -8,6 +8,47 @@
 #include "mcp_server.h"
 #include "lamp_controller.h"
 #include "led/single_led.h"
+#include <driver/ledc.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
+static void ServoSet(int ch,int duty){
+ledc_set_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)ch,duty);
+ledc_update_duty(LEDC_LOW_SPEED_MODE, (ledc_channel_t)ch);
+}
+static void ServoInit(){
+static bool done=false; if(done)return; done=true;
+ledc_timer_config_t t={};
+t.speed_mode=LEDC_LOW_SPEED_MODE;
+t.timer_num_LEDC_TIMER_0;
+t.duty_resolution=LEDC_TIMER_14_BIT;
+t.freq_hz=50; t.clk_cfg=LEDC_AUTO_CLK;
+ledc_timer_config(&t);
+int pins[2]={38,39};
+for(int i=0;i<2;i++){
+ledc_channel_config_t c={};
+c.gpio_num=pins[i];
+c.speed_mode=LEDC_LOW_SPEED_MODE;
+c.channel=(ledc_channel_t)i;
+c.timer_sel=LEDC_TIMER_0;
+c.duty=1229; c.hpoint=0;
+ledc_channel_config(&c);
+}
+ServoSet(0,1229); ServoSet(1,1229);
+}
+static int nod_ch=0, shake_ch=1;
+static void HeadTask(void*p){
+int ch=*(int*)p;
+int d=ch?182:91;
+for(int i=0;i<2;i++){
+ServoSet(ch,1229+d);
+vTaskDelay(pdMS_TO_TICKS(250));
+ServoSet(ch,1229-d);
+vTaskDelay(pdMS_TO_TICKS(250));
+}
+ServoSet(ch,1229);
+vTaskDelete(NULL);
+}
 
 #include <esp_log.h>
 #include <driver/i2c_master.h>
@@ -136,6 +177,22 @@ private:
     // 物联网初始化，添加对 AI 可见设备
     void InitializeTools() {
         static LampController lamp(LAMP_GPIO);
+ServoInit();
+auto& mcp=McpServer::GetInstance();
+mcp.AddTool("self.head.nod",
+"Nod head yes",
+PropertyList(),
+[](const PropertyList&)->ReturnValue{
+xTaskCreate(HeadTask,"nod",2048,&nod_ch,5,NULL);
+return true;
+});
+mcp.AddTool("self.head.shake",
+"Sake head no",
+PropertyList(),
+[](const PropertyList)->ReturnValue{
+xTaskCreate(HeadTask,"shake",2048,&shake_ch,5,NULL);
+return true;
+});
     }
 
 public:
