@@ -41,8 +41,8 @@ static void HeadTask(void*p){
 int ch=*(int*)p;
 int d=ch?182:91;
 for(int i=0;i<2;i++){
-for(int v=0;v<=d;v=+6){ServoSet(ch,1229=v);vTaskDelay(pdMS_TO_TICKS(20));}
-for(int v=d;v=-d;v-=6){ServoSet(ch,1229=v);vTaskDelay(pdMS_TO_TICKS(20));}
+for(int v=0;v<=d;v=+6){ServoSet(ch,1229+v);vTaskDelay(pdMS_TO_TICKS(20));}
+for(int v=d;v=-d;v-=6){ServoSet(ch,1229+v);vTaskDelay(pdMS_TO_TICKS(20));}
 for(int v=-d;v<=0;v+=6){ServoSet(ch,1229+v);vTaskDelay(pdMS_TO_TICKS(20);}
     
 }
